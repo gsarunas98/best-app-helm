@@ -1,0 +1,16 @@
+You have installed {{ .Chart.Name }}!!!
+
+This is release {{ .Release.Name }}.
+
+To learn more about the release, try:
+
+  $ helm status {{ .Release.Name }}
+  $ helm get all {{ .Release.Name }}
+
+To get to the application URL, first map your minikube cluster IP to a host entry:
+
+sudo sh -c "echo \"$(minikube ip) best-app.local\" >> /etc/hosts"
+
+Then open http://best-app.local
+
+If we see "All good! Last request was logged at: <UNIX_TIMESTAMP>", the application works as expected.

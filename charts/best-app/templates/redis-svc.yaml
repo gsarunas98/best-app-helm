@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "best-app.fullname" . }}-redis-headless
+  labels:
+    app: {{ include "best-app.fullname" . }}-redis
+spec:
+  clusterIP: None
+  selector:
+    app: {{ include "best-app.fullname" . }}-redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+      name: redis

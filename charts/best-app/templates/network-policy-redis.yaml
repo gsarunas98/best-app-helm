@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "best-app.fullname" . }}-redis-deny-external
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "best-app.fullname" . }}-redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: {{ include "best-app.fullname" . }}
+      ports:
+        - protocol: TCP
+          port: 6379

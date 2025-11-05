@@ -1,0 +1,36 @@
+1. Audit the existing MVP, understand how it is being run currently.
+  1.1. Find that the COPY layers would fail because of the context of where the Dockerfile is placed, moved the dockerfile to root directory of the project.
+2. On a personal laptop running Arch-based Linux distro CachyOS, install prerequisites such as helm,docker,minikube with ingress addon.
+3. Improve the Dockerfile
+  3.1. Create a non-root user to run the image.
+  3.2. Use `npm ci (clean install) --only=production` in order to not have devDependencies installed in the image, addition of NODE_ENV variable.
+4. Build the image using `minikube image build -t local.registry/best-app:v1.0.0 .`
+5. Create a new Helm Chart `helm create best-app`, then edit the templates.
+  5.1. In values.yaml, add image, ingress, service, redis and other blocks to have configurable parameters without modifying templates.
+  5.2. In deployment.yaml, specify SecurityContext, parse REDIS environment variables as requested, and hardening security.
+  5.3. In service.yaml, use values from values.yaml, and match the deployment label to ensure bind.
+  5.4. In ingress.yaml, parameters are specified in values.yaml, making this a good template file.
+  5.5. Create redis-specific manifests: generating a Kubernetes secret  redis-password` instead of hardcoding it, creating a redis StatefulSet (latest redis alpine image) with configured persistent storage, and creating a network policy to fulfill the requirements of allowing only best-app pods connect to Redis pods, making it not externally reachable with other methods.
+6. Install helm chart `helm install charts/best-app`.
+7. Upon successful install, check the created kubernetes resources `minikube kubectl get deployments,po,svc,endpoints,networkPolicies`.
+8. After verifying that the resources are functioning as expected, I used an example to map minikube IP to an /etc/hosts entry to check the web endpoint: `sudo sh -c "echo \"$(minikube ip) best-app.local\" >> /etc/hosts"`.
+9. Result on screen after opening http://best-app.local/: "All good! Last request was logged at: 1762265745895".
+
+10. Run `npm audit` on the ./src directory, find out that we have a package lock of redis 2.8.0, which is a high severity vulnerability.
+  10.1. Run `npm audit fix --force`, which upgrades to redis v5.9.0, 0 vulnerabilities found after installation.
+  10.2. In Dockerfile, update the base image to Node 25, the new Redis package requires this as well and does not function in the 8.16.1.
+  10.2. Seems that the existing code is not viable for newer versions of redis, found an example of how to change it, such as calling `await client.connect()`, and also having a `socket` block in connection details.
+11. Build the image in Docker `docker build -t your.registry/best-app:v1.0.0 .`.
+  11.1. Run `trivy image your.registry/best-app:v1.0.0`, all targets have 0 vulnerabilities. 
+
+
+Issues faced:
+1. In Kubernetes, after the first helm install, the required Pod was not bound to Service, resulting in a 503 error in the endpoint. Fixed by making sure that the labels would match properly.
+2. Updating Redis NPM module broke the application, first the image build was failing, the "engines" block in package-lock.json guided me that I needed to install a much never Node version than provided in the Dockerfile.
+3. After the image build was fixed, it was no surprise that Redis 2.8.0 and 5.9.0 were not compatible, leading me to find a list of key differences when Redis is being used, and making the code up to date.
+
+
+My quick reflection: Overall this really was a positive experience and kept me interested throughout the whole challenge, time really flied and I am happy to present quite a positive outcome.
+Thanks!
+
+// Šarūnas
